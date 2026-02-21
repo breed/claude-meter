@@ -52,9 +52,14 @@ class TestRenderMeter:
         result = render_meter(50, width=10, color=False)
         assert "====>     " in result
 
-    def test_clamps_above_100(self):
+    def test_overflow_shows_actual_percentage(self):
+        result = render_meter(127.3, width=10, color=False)
+        assert "127.3%" in result
+        assert "EXTRA USAGE" in result
+
+    def test_overflow_bar_has_exclamation(self):
         result = render_meter(150, width=10, color=False)
-        assert "100.0%" in result
+        assert "=========!" in result
 
     def test_clamps_below_0(self):
         result = render_meter(-10, width=10, color=False)
@@ -110,6 +115,21 @@ class TestRenderDisplay:
         limits = [{"name": "Test", "utilization": 25.0, "resets_at": None}]
         result = render_display(limits, color=True)
         assert "Test" in result
+
+    def test_extra_usage_enabled_shown(self):
+        limits = [{"name": "Test", "utilization": 50.0, "resets_at": None}]
+        result = render_display(limits, color=False, extra_usage_enabled=True)
+        assert "Extra usage: enabled" in result
+
+    def test_extra_usage_disabled_shown(self):
+        limits = [{"name": "Test", "utilization": 50.0, "resets_at": None}]
+        result = render_display(limits, color=False, extra_usage_enabled=False)
+        assert "Extra usage: disabled" in result
+
+    def test_extra_usage_none_not_shown(self):
+        limits = [{"name": "Test", "utilization": 50.0, "resets_at": None}]
+        result = render_display(limits, color=False, extra_usage_enabled=None)
+        assert "Extra usage" not in result
 
 
 # --- filter_limits ---

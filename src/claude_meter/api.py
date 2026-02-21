@@ -22,6 +22,17 @@ LIMIT_NAMES = {
 }
 
 
+def get_extra_usage_enabled() -> bool | None:
+    """Return whether extra usage is enabled, or None if unknown."""
+    config_path = Path.home() / ".claude.json"
+    try:
+        with open(config_path) as f:
+            data = json.load(f)
+        return data["oauthAccount"]["hasExtraUsageEnabled"]
+    except (FileNotFoundError, KeyError, json.JSONDecodeError):
+        return None
+
+
 def get_access_token() -> str:
     """Return the OAuth access token or raise SystemExit with a helpful message."""
     token = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")

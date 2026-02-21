@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import click
 
-from claude_meter.api import FetchError, fetch_usage, get_access_token
+from claude_meter.api import FetchError, fetch_usage, get_access_token, get_extra_usage_enabled
 
 METER_WIDTH = 30
 
@@ -47,27 +47,41 @@ def bar_color(pct: float) -> str:
 
 def render_meter(utilization: float, width: int = METER_WIDTH, color: bool = True) -> str:
     """Render an ASCII progress bar like [========>         ] 27.0%"""
-    pct = max(0.0, min(100.0, utilization))
-    filled = int(width * pct / 100)
+    pct = max(0.0, utilization)
+    overflow = pct > 100.0
+    display_pct = pct
+    fill_pct = min(100.0, pct)
+    filled = int(width * fill_pct / 100)
 
     if filled == 0:
         inner = " " * width
+    elif overflow:
+        inner = "=" * (width - 1) + "!"
     elif filled >= width:
         inner = "=" * width
     else:
         inner = "=" * (filled - 1) + ">" + " " * (width - filled)
 
+    suffix = ""
     if color:
-        c = bar_color(pct)
-        inner = click.style(inner, fg=c)
-        pct_text = click.style(f"{pct:5.1f}%", fg=c, bold=pct >= 90)
+        if overflow:
+            inner = click.style(inner, fg="red", bold=True)
+            pct_text = click.style(f"{display_pct:5.1f}%", fg="red", bold=True)
+            suffix = " " + click.style("EXTRA USAGE", fg="red", bold=True)
+        else:
+            c = bar_color(pct)
+            inner = click.style(inner, fg=c)
+            pct_text = click.style(f"{display_pct:5.1f}%", fg=c, bold=pct >= 90)
     else:
-        pct_text = f"{pct:5.1f}%"
+        pct_text = f"{display_pct:5.1f}%"
+        if overflow:
+            suffix = " EXTRA USAGE"
 
-    return f"[{inner}] {pct_text}"
+    return f"[{inner}] {pct_text}{suffix}"
 
 
-def render_display(limits: list[dict], color: bool = True) -> str:
+def render_display(limits: list[dict], color: bool = True,
+                    extra_usage_enabled: bool | None = None) -> str:
     """Render the full usage display."""
     if not limits:
         return "No usage data available."
@@ -76,6 +90,14 @@ def render_display(limits: list[dict], color: bool = True) -> str:
     title = click.style("⚡ Claude Meter", bold=True) if color else "Claude Meter"
     sep = click.style("-" * 50, dim=True) if color else "-" * 50
     lines.append(title)
+
+    if extra_usage_enabled is not None:
+        if extra_usage_enabled:
+            status = click.style("Extra usage: enabled", fg="green") if color else "Extra usage: enabled"
+        else:
+            status = click.style("Extra usage: disabled", dim=True) if color else "Extra usage: disabled"
+        lines.append(status)
+
     lines.append(sep)
 
     for limit in limits:
@@ -129,6 +151,7 @@ def main(update_period: int, no_color: bool, filter_text: str | None,
     Code) or from the CLAUDE_CODE_OAUTH_TOKEN environment variable.
     """
     token = get_access_token()
+    extra_usage = get_extra_usage_enabled()
     color = not no_color and not output_json
 
     if update_period == 0:
@@ -143,7 +166,7 @@ def main(update_period: int, no_color: bool, filter_text: str | None,
         if output_json:
             click.echo(json.dumps(limits, indent=2))
         else:
-            click.echo(render_display(limits, color=color))
+            click.echo(render_display(limits, color=color, extra_usage_enabled=extra_usage))
         return
 
     prev_lines = 0
@@ -164,7 +187,7 @@ def main(update_period: int, no_color: bool, filter_text: str | None,
             if output_json:
                 click.echo(json.dumps(limits, indent=2))
             else:
-                output = render_display(limits, color=color)
+                output = render_display(limits, color=color, extra_usage_enabled=extra_usage)
                 if prev_lines > 0:
                     click.echo(f"\033[{prev_lines}A\033[J", nl=False)
                 click.echo(output)

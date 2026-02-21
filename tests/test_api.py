@@ -4,7 +4,38 @@ from unittest.mock import MagicMock, mock_open, patch
 
 import pytest
 
-from claude_meter.api import FetchError, fetch_usage, get_access_token
+from claude_meter.api import FetchError, fetch_usage, get_access_token, get_extra_usage_enabled
+
+
+class TestGetExtraUsageEnabled:
+    @patch("claude_meter.api.Path")
+    def test_returns_true_when_enabled(self, mock_path_cls):
+        config = {"oauthAccount": {"hasExtraUsageEnabled": True}}
+        mock_path_cls.home.return_value.__truediv__ = lambda self, other: self
+        mock_config_path = mock_path_cls.home.return_value
+        with patch("builtins.open", mock_open(read_data=json.dumps(config))):
+            assert get_extra_usage_enabled() is True
+
+    @patch("claude_meter.api.Path")
+    def test_returns_false_when_disabled(self, mock_path_cls):
+        config = {"oauthAccount": {"hasExtraUsageEnabled": False}}
+        mock_path_cls.home.return_value.__truediv__ = lambda self, other: self
+        mock_config_path = mock_path_cls.home.return_value
+        with patch("builtins.open", mock_open(read_data=json.dumps(config))):
+            assert get_extra_usage_enabled() is False
+
+    @patch("claude_meter.api.Path")
+    def test_returns_none_when_file_missing(self, mock_path_cls):
+        mock_path_cls.home.return_value.__truediv__ = lambda self, other: self
+        with patch("builtins.open", side_effect=FileNotFoundError):
+            assert get_extra_usage_enabled() is None
+
+    @patch("claude_meter.api.Path")
+    def test_returns_none_when_field_absent(self, mock_path_cls):
+        config = {"someOtherKey": {}}
+        mock_path_cls.home.return_value.__truediv__ = lambda self, other: self
+        with patch("builtins.open", mock_open(read_data=json.dumps(config))):
+            assert get_extra_usage_enabled() is None
 
 
 class TestGetAccessToken:
