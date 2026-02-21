@@ -35,38 +35,60 @@ def format_reset_time(resets_at: str | None) -> str:
         return "unknown reset time"
 
 
-def render_meter(utilization: float, width: int = METER_WIDTH) -> str:
+def bar_color(pct: float) -> str:
+    """Return a click color name based on utilization percentage."""
+    if pct >= 90:
+        return "red"
+    if pct >= 70:
+        return "yellow"
+    return "green"
+
+
+def render_meter(utilization: float, width: int = METER_WIDTH, color: bool = True) -> str:
     """Render an ASCII progress bar like [========>         ] 27.0%"""
     pct = max(0.0, min(100.0, utilization))
     filled = int(width * pct / 100)
 
     if filled == 0:
-        bar = " " * width
+        inner = " " * width
     elif filled >= width:
-        bar = "=" * width
+        inner = "=" * width
     else:
-        bar = "=" * (filled - 1) + ">" + " " * (width - filled)
+        inner = "=" * (filled - 1) + ">" + " " * (width - filled)
 
-    return f"[{bar}] {pct:5.1f}%"
+    if color:
+        c = bar_color(pct)
+        inner = click.style(inner, fg=c)
+        pct_text = click.style(f"{pct:5.1f}%", fg=c, bold=pct >= 90)
+    else:
+        pct_text = f"{pct:5.1f}%"
+
+    return f"[{inner}] {pct_text}"
 
 
-def render_display(limits: list[dict]) -> str:
+def render_display(limits: list[dict], color: bool = True) -> str:
     """Render the full usage display."""
     if not limits:
         return "No usage data available."
 
     lines = []
-    lines.append("Claude Usage")
-    lines.append("-" * 50)
+    title = click.style("⚡ Claude Usage", bold=True) if color else "Claude Usage"
+    sep = click.style("-" * 50, dim=True) if color else "-" * 50
+    lines.append(title)
+    lines.append(sep)
 
     for limit in limits:
         name = limit["name"]
         utilization = limit["utilization"]
         reset_str = format_reset_time(limit["resets_at"])
-        meter = render_meter(utilization)
+        meter = render_meter(utilization, color=color)
 
-        lines.append(f"  {name}")
-        lines.append(f"    {meter}  ({reset_str})")
+        if color:
+            lines.append(f"  📊 {click.style(name, bold=True)}")
+            lines.append(f"    {meter}  (🔄 {reset_str})")
+        else:
+            lines.append(f"  {name}")
+            lines.append(f"    {meter}  ({reset_str})")
         lines.append("")
 
     return "\n".join(lines)
@@ -75,7 +97,7 @@ def render_display(limits: list[dict]) -> str:
 @click.command()
 @click.option(
     "--update-period",
-    default=5,
+    default=30,
     type=int,
     help="Refresh interval in seconds. Use 0 to display once and exit.",
 )
@@ -90,14 +112,18 @@ def main(update_period: int):
 
     if update_period == 0:
         limits = fetch_usage(token)
-        click.echo(render_display(limits))
+        click.echo(render_display(limits, color=False))
         return
 
+    prev_lines = 0
     try:
         while True:
             limits = fetch_usage(token)
-            click.clear()
-            click.echo(render_display(limits))
+            output = render_display(limits)
+            if prev_lines > 0:
+                click.echo(f"\033[{prev_lines}A\033[J", nl=False)
+            click.echo(output)
+            prev_lines = output.count("\n") + 1
             time.sleep(update_period)
     except KeyboardInterrupt:
         click.echo("\nDone.")

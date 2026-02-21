@@ -46,7 +46,7 @@ installed.
 
 ## Usage
 
-Show usage and refresh every 5 seconds (default):
+Show usage and refresh every 30 seconds (default):
 
 ```bash
 claude-usage
@@ -58,10 +58,10 @@ Show usage once and exit:
 claude-usage --update-period 0
 ```
 
-Refresh every 30 seconds:
+Refresh every 5 seconds:
 
 ```bash
-claude-usage --update-period 30
+claude-usage --update-period 5
 ```
 
 ## Example Output
@@ -83,7 +83,7 @@ Claude Usage
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `--update-period` | `5` | Refresh interval in seconds. Use `0` to display once and exit. |
+| `--update-period` | `30` | Refresh interval in seconds. Use `0` to display once and exit. |
 | `--version` | | Show version and exit. |
 | `--help` | | Show help and exit. |
 
