@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Display Claude.ai plan usage as ASCII meters in the terminal"
 readme = "README.md"
 license = "MIT"
+authors = [{ name = "Ben Reed", email = "ben.reed@sjsu.edu" }]
 requires-python = ">=3.10"
 keywords = ["claude", "anthropic", "cli", "usage", "meter"]
 classifiers = [
@@ -30,6 +31,11 @@ dev = ["pytest>=7.0"]
 
 [project.scripts]
 claude-meter = "claude_meter.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/breed/claude-meter"
+Repository = "https://github.com/breed/claude-meter"
+Issues = "https://github.com/breed/claude-meter/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
