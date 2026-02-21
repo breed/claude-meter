@@ -87,6 +87,10 @@ Claude Usage
 | `--version` | | Show version and exit. |
 | `--help` | | Show help and exit. |
 
+## Source
+
+GitHub: <https://github.com/breed/claude-meter>
+
 ## License
 
 MIT
