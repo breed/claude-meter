@@ -7,6 +7,11 @@ from pathlib import Path
 
 USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
 
+
+class FetchError(Exception):
+    """Raised for recoverable API errors (network issues, non-401 HTTP errors)."""
+
+
 LIMIT_NAMES = {
     "five_hour": "5-Hour Session",
     "seven_day": "7-Day Weekly",
@@ -58,9 +63,9 @@ def fetch_usage(token: str) -> list[dict]:
                 "Error: Authentication failed. Your token may be expired.\n"
                 "Re-authenticate with Claude Code."
             )
-        raise SystemExit(f"Error: API returned HTTP {e.code}")
+        raise FetchError(f"API returned HTTP {e.code}")
     except urllib.error.URLError as e:
-        raise SystemExit(f"Error: Could not reach API: {e.reason}")
+        raise FetchError(f"Could not reach API: {e.reason}")
 
     limits = []
     for key, value in data.items():

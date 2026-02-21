@@ -1,9 +1,10 @@
+import json
 import time
 from datetime import datetime, timezone
 
 import click
 
-from claude_meter.api import fetch_usage, get_access_token
+from claude_meter.api import FetchError, fetch_usage, get_access_token
 
 METER_WIDTH = 30
 
@@ -94,6 +95,17 @@ def render_display(limits: list[dict], color: bool = True) -> str:
     return "\n".join(lines)
 
 
+def filter_limits(limits: list[dict], text: str) -> list[dict]:
+    """Return limits whose name contains text (case-insensitive)."""
+    text_lower = text.lower()
+    return [l for l in limits if text_lower in l["name"].lower()]
+
+
+def sort_limits(limits: list[dict]) -> list[dict]:
+    """Return limits sorted by utilization descending."""
+    return sorted(limits, key=lambda l: l["utilization"], reverse=True)
+
+
 @click.command()
 @click.option(
     "--update-period",
@@ -101,29 +113,62 @@ def render_display(limits: list[dict], color: bool = True) -> str:
     type=int,
     help="Refresh interval in seconds. Use 0 to display once and exit.",
 )
+@click.option("--no-color", is_flag=True, help="Disable colors and emojis.")
+@click.option("--filter", "filter_text", type=str, default=None,
+              help="Show only limits whose name contains this text (case-insensitive).")
+@click.option("--sort", "sort_by_usage", is_flag=True,
+              help="Sort limits by utilization descending.")
+@click.option("--json", "output_json", is_flag=True,
+              help="Output limits as JSON.")
 @click.version_option(package_name="claude-meter")
-def main(update_period: int):
+def main(update_period: int, no_color: bool, filter_text: str | None,
+         sort_by_usage: bool, output_json: bool):
     """Display Claude.ai plan usage as ASCII meters.
 
     Credentials are read from ~/.claude/.credentials.json (created by Claude
     Code) or from the CLAUDE_CODE_OAUTH_TOKEN environment variable.
     """
     token = get_access_token()
+    color = not no_color and not output_json
 
     if update_period == 0:
-        limits = fetch_usage(token)
-        click.echo(render_display(limits, color=False))
+        try:
+            limits = fetch_usage(token)
+        except FetchError as e:
+            raise SystemExit(f"Error: {e}")
+        if filter_text:
+            limits = filter_limits(limits, filter_text)
+        if sort_by_usage:
+            limits = sort_limits(limits)
+        if output_json:
+            click.echo(json.dumps(limits, indent=2))
+        else:
+            click.echo(render_display(limits, color=color))
         return
 
     prev_lines = 0
     try:
         while True:
-            limits = fetch_usage(token)
-            output = render_display(limits)
-            if prev_lines > 0:
-                click.echo(f"\033[{prev_lines}A\033[J", nl=False)
-            click.echo(output)
-            prev_lines = output.count("\n") + 1
+            try:
+                limits = fetch_usage(token)
+            except FetchError as e:
+                warning = click.style(f"⚠ Network error: {e} — retrying…",
+                                      fg="yellow") if color else f"Network error: {e} — retrying…"
+                click.echo(warning)
+                time.sleep(update_period)
+                continue
+            if filter_text:
+                limits = filter_limits(limits, filter_text)
+            if sort_by_usage:
+                limits = sort_limits(limits)
+            if output_json:
+                click.echo(json.dumps(limits, indent=2))
+            else:
+                output = render_display(limits, color=color)
+                if prev_lines > 0:
+                    click.echo(f"\033[{prev_lines}A\033[J", nl=False)
+                click.echo(output)
+                prev_lines = output.count("\n") + 1
             time.sleep(update_period)
     except KeyboardInterrupt:
         click.echo("\nDone.")

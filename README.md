@@ -84,6 +84,10 @@ Claude Usage
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--update-period` | `30` | Refresh interval in seconds. Use `0` to display once and exit. |
+| `--no-color` | | Disable colors and emojis. |
+| `--filter TEXT` | | Show only limits whose name contains TEXT (case-insensitive). |
+| `--sort` | | Sort limits by utilization descending. |
+| `--json` | | Output limits as JSON. |
 | `--version` | | Show version and exit. |
 | `--help` | | Show help and exit. |
 
