@@ -73,7 +73,7 @@ def render_display(limits: list[dict], color: bool = True) -> str:
         return "No usage data available."
 
     lines = []
-    title = click.style("⚡ Claude Usage", bold=True) if color else "Claude Usage"
+    title = click.style("⚡ Claude Meter", bold=True) if color else "Claude Meter"
     sep = click.style("-" * 50, dim=True) if color else "-" * 50
     lines.append(title)
     lines.append(sep)

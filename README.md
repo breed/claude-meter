@@ -10,7 +10,7 @@ pip install claude-meter
 
 ## Authentication
 
-`claude-usage` needs an OAuth token to query your Claude.ai usage. It looks for
+`claude-meter` needs an OAuth token to query your Claude.ai usage. It looks for
 credentials in the following order:
 
 1. **`CLAUDE_CODE_OAUTH_TOKEN` environment variable** — if set, this value is
@@ -29,7 +29,7 @@ claude   # log in if prompted
 ```
 
 The credentials file is created at `~/.claude/.credentials.json` and
-`claude-usage` will pick it up automatically.
+`claude-meter` will pick it up automatically.
 
 ### Using an environment variable
 
@@ -38,7 +38,7 @@ command:
 
 ```bash
 export CLAUDE_CODE_OAUTH_TOKEN="your-token-here"
-claude-usage
+claude-meter
 ```
 
 This is useful in CI, scripts, or environments where Claude Code is not
@@ -49,25 +49,25 @@ installed.
 Show usage and refresh every 30 seconds (default):
 
 ```bash
-claude-usage
+claude-meter
 ```
 
 Show usage once and exit:
 
 ```bash
-claude-usage --update-period 0
+claude-meter --update-period 0
 ```
 
 Refresh every 5 seconds:
 
 ```bash
-claude-usage --update-period 5
+claude-meter --update-period 5
 ```
 
 ## Example Output
 
 ```
-Claude Usage
+Claude Meter
 --------------------------------------------------
   5-Hour Session
     [========>                     ]  27.0%  (resets in 3h 42m)

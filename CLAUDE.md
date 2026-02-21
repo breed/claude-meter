@@ -1,6 +1,6 @@
 # Project Description
 
-a simple text base meter for claude usage written in python.
+a simple text base meter for claude meter written in python.
 
 ## Implementation
 
@@ -15,10 +15,10 @@ use python click for argument processing and UI
 
 ## README.md
 
-- contains a description of the claude-usage command
+- contains a description of the claude-meter command
 - instructions for initial setup and use
 - examples of using it with the different options
 
 ## Deployment
 
-the build will be deployed on pypi and will provide the claude-usage script when installed.
+the build will be deployed on pypi and will provide the claude-meter script when installed.

@@ -102,7 +102,7 @@ class TestRenderDisplay:
     def test_no_color_output(self):
         limits = [{"name": "Test", "utilization": 50.0, "resets_at": None}]
         result = render_display(limits, color=False)
-        assert "Claude Usage" in result
+        assert "Claude Meter" in result
         assert "Test" in result
         assert "50.0%" in result
 
