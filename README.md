@@ -64,10 +64,32 @@ Refresh every 5 seconds:
 claude-meter --update-period 5
 ```
 
+## Extra Usage
+
+If your account has extra usage enabled, `claude-meter` reads this from
+`~/.claude.json` and displays the status in the header. When a limit exceeds
+100% (i.e. you are consuming extra usage), the meter shows the actual
+percentage with an overflow indicator:
+
+```
+Claude Meter
+Extra usage: enabled
+--------------------------------------------------
+  5-Hour Session
+    [=============================!] 127.3%  EXTRA USAGE  (resets in 3h 42m)
+
+  7-Day Weekly
+    [===========>                  ]  35.0%  (resets in 4d 2h)
+```
+
+If extra usage is disabled, the header shows `Extra usage: disabled`. If the
+status cannot be determined the line is omitted.
+
 ## Example Output
 
 ```
 Claude Meter
+Extra usage: enabled
 --------------------------------------------------
   5-Hour Session
     [========>                     ]  27.0%  (resets in 3h 42m)
